@@ -1,5 +1,8 @@
 package com.siase.todo.service.impl;
 
+import com.siase.todo.dtos.CreateTodoRequest;
+import com.siase.todo.dtos.TodoResponseDto;
+import com.siase.todo.dtos.UpdateTodoRequest;
 import com.siase.todo.entity.Todo;
 import com.siase.todo.repository.TodoRepository;
 import com.siase.todo.service.ITodoService;
@@ -14,27 +17,27 @@ import java.util.Optional;
 public class TodoServiceImpl implements ITodoService {
     private final TodoRepository repo;
     @Override
-    public Todo getById(Long id) {
+    public TodoResponseDto getById(Long id) {
         Optional<Todo> todo = repo.findById(id);
         if (todo.isEmpty()) {
             return null;
         }
-        return todo.get();
+        return mapToDto(todo.get());
     }
 
     @Override
-    public Todo createTodo(Todo todo) {
-        todo.setId(null);
-        return repo.save(todo);
+    public TodoResponseDto createTodo(CreateTodoRequest todo) {
+        Todo newTodo=repo.save(new Todo(null,todo.title(),todo.description(),false));
+        return mapToDto(newTodo);
     }
 
     @Override
-    public Todo updateTodo(Long id, Todo todo) throws Exception {
+    public TodoResponseDto updateTodo(Long id, UpdateTodoRequest todo) throws Exception {
         Todo existing = repo.findById(id).orElseThrow(() -> new Exception("Todo not found with id: " + id));
-        existing.setTitle(todo.getTitle());
-        existing.setDescription(todo.getDescription());
-        existing.setCompleted(todo.getCompleted());
-        return repo.save(existing);
+        existing.setTitle(todo.title());
+        existing.setDescription(todo.description());
+        existing.setCompleted(todo.completed());
+        return mapToDto(repo.save(existing));
     }
 
     @Override
@@ -46,14 +49,17 @@ public class TodoServiceImpl implements ITodoService {
     }
 
     @Override
-    public List<Todo> getAllTodos() {
-        return repo.findAll();
+    public List<TodoResponseDto> getAllTodos() {
+        return repo.findAll().stream().map(this::mapToDto).toList();
     }
 
     @Override
-    public Todo markCompleted(Long id) {
+    public TodoResponseDto markCompleted(Long id) {
         Todo todo = repo.findById(id).orElseThrow(()->new RuntimeException("Todo not found with id: "+id));
         todo.setCompleted(!todo.getCompleted());
-        return repo.save(todo);
+        return mapToDto(repo.save(todo));
+    }
+    private TodoResponseDto mapToDto(Todo todo){
+        return new TodoResponseDto(todo.getId(), todo.getTitle(), todo.getDescription(), todo.getCompleted());
     }
 }

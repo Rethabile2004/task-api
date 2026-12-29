@@ -1,7 +1,10 @@
 package com.siase.todo.controller;
 
-import com.siase.todo.entity.Todo;
+import com.siase.todo.dtos.CreateTodoRequest;
+import com.siase.todo.dtos.TodoResponseDto;
+import com.siase.todo.dtos.UpdateTodoRequest;
 import com.siase.todo.service.ITodoService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,31 +20,31 @@ public class TodoController {
     private final ITodoService service;
 
     @GetMapping
-    public ResponseEntity<List<Todo>> getAll() {
+    public ResponseEntity<List<TodoResponseDto>> getAll() {
         return ResponseEntity.ok(service.getAllTodos());
     }
     @GetMapping("/{id}")
-    public ResponseEntity<Todo>getById(@PathVariable @Positive Long id){
+    public ResponseEntity<TodoResponseDto>getById(@PathVariable @Positive Long id){
         return ResponseEntity.ok(service.getById(id));
     }
     @PostMapping
-    public ResponseEntity<Todo>create(@RequestBody Todo todo){
-        Todo newTodo = service.createTodo(todo);
+    public ResponseEntity<TodoResponseDto>create(@Valid @RequestBody CreateTodoRequest todo){
+        TodoResponseDto newTodo = service.createTodo(todo);
         return new ResponseEntity<>(newTodo, HttpStatus.CREATED);
     }
     @PutMapping("/{id}")
-    public ResponseEntity<Todo>update(@PathVariable Long id,@RequestBody Todo todo) throws Exception {
-        Todo newTodo = service.updateTodo(id,todo);
+    public ResponseEntity<TodoResponseDto>update(@PathVariable Long id,@Valid @RequestBody UpdateTodoRequest todo) throws Exception {
+        TodoResponseDto newTodo = service.updateTodo(id,todo);
         return ResponseEntity.ok(newTodo);
     }
     @DeleteMapping("/{id}")
-    public ResponseEntity<Todo>delete(@PathVariable Long id){
+    public ResponseEntity<TodoResponseDto>delete(@PathVariable @Positive Long id){
         service.deleteTodo(id);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
     @PatchMapping("/{id}")
-    public ResponseEntity<Todo>markCompleted(@PathVariable Long id)  {
-        Todo newTodo = service.markCompleted(id);
+    public ResponseEntity<TodoResponseDto>markCompleted(@PathVariable @Positive Long id)  {
+        TodoResponseDto newTodo = service.markCompleted(id);
         return new ResponseEntity<>(newTodo, HttpStatus.OK);
     }
 }

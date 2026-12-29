@@ -1,14 +1,16 @@
 package com.siase.todo.service;
 
-import com.siase.todo.entity.Todo;
+import com.siase.todo.dtos.CreateTodoRequest;
+import com.siase.todo.dtos.TodoResponseDto;
+import com.siase.todo.dtos.UpdateTodoRequest;
 
 import java.util.List;
 
 public interface ITodoService {
-    Todo getById(Long id);
-    Todo createTodo(Todo todo);
-    Todo updateTodo(Long id,Todo todo) throws Exception;
+    TodoResponseDto getById(Long id);
+    TodoResponseDto createTodo(CreateTodoRequest todo);
+    TodoResponseDto updateTodo(Long id, UpdateTodoRequest todo) throws Exception;
     void deleteTodo(Long id);
-    List<Todo>getAllTodos();
-    Todo markCompleted(Long id);
+    List<TodoResponseDto>getAllTodos();
+    TodoResponseDto markCompleted(Long id);
 }
