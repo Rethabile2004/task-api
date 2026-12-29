@@ -8,9 +8,10 @@ public record UpdateTodoRequest(
         @NotBlank
         @Size(max = 100)
         String title,
+        @NotNull
         @Size(max = 255)
         String description,
         @NotNull
-        boolean completed
+        Boolean completed
 ) {
 }

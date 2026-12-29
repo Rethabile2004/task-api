@@ -9,7 +9,7 @@ import java.util.List;
 public interface ITodoService {
     TodoResponseDto getById(Long id);
     TodoResponseDto createTodo(CreateTodoRequest todo);
-    TodoResponseDto updateTodo(Long id, UpdateTodoRequest todo) throws Exception;
+    TodoResponseDto updateTodo(Long id, UpdateTodoRequest todo);
     void deleteTodo(Long id);
     List<TodoResponseDto>getAllTodos();
     TodoResponseDto markCompleted(Long id);
