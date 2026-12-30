@@ -1,63 +1,79 @@
-# Todo API
+# Task Manager API
 
-A REST API for managing todos, built with Java and Spring Boot. It is a practice project that will grow into a team task manager.
+A REST API for managing personal tasks, built with Java and Spring Boot. It is growing into a team task manager with projects and roles.
 
 ## Features
 
-- Create, read, update, delete and toggle todos
-- Separate request and response DTOs
-- Input validation
-- Global exception handling with `ProblemDetail` responses
+- User registration and login with BCrypt password hashing
+- JWT authentication
+- Each user can only access their own tasks
+- Create, read, update, delete and toggle tasks
+- Pagination, filtering and sorting
+- Input validation and `ProblemDetail` error responses
 
 ## Tech stack
 
-Java, Spring Boot (Web, Data JPA, Validation), Lombok
+Java, Spring Boot (Web MVC, Security, OAuth2 Resource Server, Data JPA, Validation), H2, Lombok, Maven
 
 ## Running the app
 
-With Maven:
+1. Set the `JWT_SECRET` environment variable to a random string of at least 32 characters.
+2. Start the app:
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run      # macOS / Linux
+.\mvnw spring-boot:run      # Windows
 ```
 
-With Gradle:
+The API runs at `http://localhost:8080`. Data is saved to a local H2 database in `data/`.
 
-```bash
-./gradlew bootRun
+## Authentication
+
+Register, then log in (both use the same body):
+
+```json
+{
+  "email": "lerato@example.com",
+  "password": "a-long-password"
+}
 ```
 
-The API runs at `http://localhost:8080` by default.
+Passwords must be 8 to 72 characters. Login returns a `token` that expires after one hour. Send it with every task request:
+
+```
+Authorization: Bearer <token>
+```
 
 ## Endpoints
 
 | Method | Path | Description | Success |
 |---|---|---|---|
-| GET | `/api/todos` | List all todos | 200 |
-| GET | `/api/todos/{id}` | Get one todo | 200 |
-| POST | `/api/todos` | Create a todo | 201 |
-| PUT | `/api/todos/{id}` | Update a todo | 200 |
-| PATCH | `/api/todos/{id}` | Toggle completed | 200 |
-| DELETE | `/api/todos/{id}` | Delete a todo | 204 |
+| POST | `/api/auth/register` | Create an account | 201 |
+| POST | `/api/auth/login` | Log in | 200 |
+| GET | `/api/tasks` | List your tasks | 200 |
+| GET | `/api/tasks/{id}` | Get a task | 200 |
+| POST | `/api/tasks` | Create a task | 201 |
+| PUT | `/api/tasks/{id}` | Update a task | 200 |
+| PATCH | `/api/tasks/{id}` | Toggle completed | 200 |
+| DELETE | `/api/tasks/{id}` | Delete a task | 204 |
 
-## Request bodies
+### Listing options
 
-Create (new todos start as not completed):
+| Parameter | Default | Notes |
+|---|---|---|
+| `completed` | all | `true` or `false` |
+| `pageNumber` | `0` | |
+| `pageSize` | `10` | 1 to 20 |
+| `sortBy` | `id` | `id`, `title`, `description` or `completed` |
+| `sortDir` | `desc` | `asc` or `desc` |
+
+## Task fields
 
 ```json
 {
-  "title": "Write tests",
-  "description": "Service layer first"
-}
-```
-
-Update:
-
-```json
-{
-  "title": "Write tests",
-  "description": "Service and controller",
-  "completed": true
+  "title": "Build projects",
+  "description": "Entity, service and controller",
+  "completed": false
 }
 ```
 
@@ -65,30 +81,25 @@ Update:
 |---|---|
 | `title` | Required, not blank, up to 100 characters |
 | `description` | Required, up to 255 characters |
-| `completed` | Required on update |
+| `completed` | Required on update; new tasks start as `false` |
 
-## Errors
+## Common errors
 
-A missing todo returns 404. Invalid input returns 400, with field messages for failed body validation:
-
-```json
-{
-  "status": 400,
-  "title": "Bad Request",
-  "detail": "Validation failed",
-  "errors": {
-    "title": "must not be blank"
-  }
-}
-```
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 401 | Missing or invalid token, or wrong login details |
+| 404 | Task not found, or it belongs to someone else |
+| 409 | Email already registered |
 
 ## Roadmap
 
-- [x] DTOs and validation
-- [x] Exception handling
-- [ ] Service and controller tests
-- [ ] Pagination, filtering and sorting
+- [x] DTOs, validation and exception handling
+- [x] Pagination, filtering and sorting
+- [x] Registration, JWT login and task ownership
+- [ ] Projects, members, roles and task assignment
+- [ ] Comments
 - [ ] PostgreSQL and Flyway
-- [ ] Users and JWT authentication
-- [ ] Projects, roles and task assignment
-- [ ] Rate limiting, API docs, Docker and CI
+- [ ] Rate limiting, API docs, logging and health checks
+- [ ] Docker, CI and deployment
+- [ ] Tests
