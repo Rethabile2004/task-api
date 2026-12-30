@@ -7,6 +7,7 @@ import com.siase.todo.service.ITodoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +21,14 @@ public class TodoController {
     private final ITodoService service;
 
     @GetMapping
-    public ResponseEntity<List<TodoResponseDto>> getAll() {
-        return ResponseEntity.ok(service.getAllTodos());
+    public ResponseEntity<Page<TodoResponseDto>> getAll(
+            @RequestParam(required = false) Boolean completed,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10")int pageSize,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
+    ) {
+        return ResponseEntity.ok(service.getAllTodos(completed,pageNumber,pageSize,sortBy,sortDir));
     }
     @GetMapping("/{id}")
     public ResponseEntity<TodoResponseDto>getById(@PathVariable @Positive Long id){
