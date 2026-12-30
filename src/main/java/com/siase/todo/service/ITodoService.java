@@ -6,10 +6,10 @@ import com.siase.todo.dtos.UpdateTodoRequest;
 import org.springframework.data.domain.Page;
 
 public interface ITodoService {
-    TodoResponseDto getById(Long id);
-    TodoResponseDto createTodo(CreateTodoRequest todo);
-    TodoResponseDto updateTodo(Long id, UpdateTodoRequest todo);
-    void deleteTodo(Long id);
-    Page<TodoResponseDto> getAllTodos(Boolean completed,int pageNumber,int pageSize,String sortBy,String sortDir);
-    TodoResponseDto markCompleted(Long id);
+    TodoResponseDto getById(Long userId,Long id);
+    TodoResponseDto createTodo(Long userId,CreateTodoRequest todo);
+    TodoResponseDto updateTodo(Long userId,Long id, UpdateTodoRequest todo);
+    void deleteTodo(Long userId,Long id);
+    Page<TodoResponseDto> getAllTodos(Long userId,Boolean completed,int pageNumber,int pageSize,String sortBy,String sortDir);
+    TodoResponseDto markCompleted(Long userId,Long id);
 }

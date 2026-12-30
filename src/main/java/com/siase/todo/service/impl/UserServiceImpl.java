@@ -10,14 +10,23 @@ import com.siase.todo.service.IUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtEncoder jwtEncoder;
     @Override
     public UserRegisterResponseDto regiser(UserRegisterRequestDto registerDto) {
         String trimmedEmail = registerDto.email().trim().toLowerCase();
@@ -44,8 +53,13 @@ public class UserServiceImpl implements IUserService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid password or email");
         }
 
-        String token ="TODO TOKEN PLACEHOLDER";
-        return new UserLoginResponseDto(token,"Bearer",mapToResponse(user));
+        Instant now = Instant.now();
+        JwtClaimsSet jwtClaimsSet = JwtClaimsSet.builder().subject(user.getId().toString()).issuedAt(now).expiresAt(now.plus(1, ChronoUnit.HOURS)).build();
+
+        JwsHeader jwsHeader = JwsHeader.with(MacAlgorithm.HS256).build();
+
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, jwtClaimsSet)).getTokenValue();
+        return new UserLoginResponseDto(token, "Bearer", mapToResponse(user));
     }
 
     private UserRegisterResponseDto mapToResponse(User user){
