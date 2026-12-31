@@ -1,11 +1,9 @@
 package com.siase.task.service.impl;
 
-import com.siase.task.dtos.TaskCreateRequestDto;
 import com.siase.task.dtos.TaskResponseDto;
 import com.siase.task.dtos.TaskUpdateRequestDto;
 import com.siase.task.entity.Task;
 import com.siase.task.entity.User;
-import com.siase.task.repository.ProjectRepository;
 import com.siase.task.repository.TaskRepository;
 import com.siase.task.repository.UserRepository;
 import com.siase.task.service.ITaskService;

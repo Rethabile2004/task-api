@@ -62,11 +62,16 @@ public class ProjectController {
         return new ResponseEntity<>(newTask, HttpStatus.CREATED);
     }
     @GetMapping("/{projectId}/tasks")
-    public ResponseEntity<List<TaskResponseDto>>getProjectTasks(
+    public ResponseEntity<Page<TaskResponseDto>>getProjectTasks(
             @AuthenticationPrincipal Jwt jwt,
-            @PathVariable @Positive Long projectId
+            @PathVariable @Positive Long projectId,
+            @RequestParam(required = false) Boolean completed,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10")int pageSize,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
     ){
-        return ResponseEntity.ok(service.getProjectTasks(projectId, mapFromJwtToLong(jwt)));
+        return ResponseEntity.ok(service.getProjectTasks(projectId,mapFromJwtToLong(jwt),pageNumber,pageSize,sortBy,sortDir,completed));
     }
     private Long mapFromJwtToLong(Jwt jwt){
         return Long.valueOf(jwt.getSubject());

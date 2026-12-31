@@ -21,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_TASK_SORT_FIELDS;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -57,10 +59,29 @@ public class ProjectServiceImpl implements IProjectService {
     }
 
     @Override
-    public List<TaskResponseDto> getProjectTasks(Long projectId, Long ownerId) {
+    public Page<TaskResponseDto> getProjectTasks(Long projectId, Long ownerId,int pageNumber,int pageSize, String sortBy,String sortDir,Boolean completed) {
         Project project = getProjectFromRepo(projectId, ownerId);
-        List<TaskResponseDto> tasks = taskRepository.findAllByProjectId(projectId).stream().map(this::mapToDto).toList();
-        return tasks;
+        if (!ALLOWED_TASK_SORT_FIELDS.contains(sortBy)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Cannot sort by: " + sortBy);
+        }
+
+        if (!sortDir.equalsIgnoreCase("asc") && !sortDir.equalsIgnoreCase("desc")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "sortDir must be asc or desc");
+        }
+
+        int safePageSize = Math.clamp(pageSize, 1, 20);
+
+        int safePageNumber = Math.max(pageNumber, 0);
+
+        Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
+        Pageable pageable = PageRequest.of(safePageNumber, safePageSize, sort);
+
+        Page<Task> page = completed == null
+                ? taskRepository.findByProjectId(projectId, pageable)
+                : taskRepository.findByProjectIdAndCompleted(projectId, completed, pageable);
+        return page.map(this::mapToDto);
     }
 
     @Override
