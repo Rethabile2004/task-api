@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 
-import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_SORT_FIELDS;
+import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_TASK_SORT_FIELDS;
 
 @Service
 @RequiredArgsConstructor
@@ -58,7 +58,7 @@ public class TaskServiceImpl implements ITaskService {
 
     @Override
     public Page<TaskResponseDto> getAllTask(Long userId, Boolean completed, int pageNumber, int pageSize, String sortBy, String sortDir) {
-        if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+        if (!ALLOWED_TASK_SORT_FIELDS.contains(sortBy)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Cannot sort by: " + sortBy);
         }
@@ -68,7 +68,7 @@ public class TaskServiceImpl implements ITaskService {
                     "sortDir must be asc or desc");
         }
 
-        int safePageSize = Math.min(Math.max(pageSize, 1), 20);
+        int safePageSize = Math.clamp(pageSize, 1, 20);
 
         int safePageNumber = Math.max(pageNumber, 0);
 
