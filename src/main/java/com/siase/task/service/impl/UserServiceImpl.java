@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -23,6 +24,7 @@ import java.time.temporal.ChronoUnit;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class UserServiceImpl implements IUserService {
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
@@ -40,7 +42,6 @@ public class UserServiceImpl implements IUserService {
 
         return mapToResponse(saved);
     }
-
     @Override
     public UserLoginResponseDto login(UserLoginRequestDto requestDto) {
         String trimmedEmail = requestDto.email().trim().toLowerCase();

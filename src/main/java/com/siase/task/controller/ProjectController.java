@@ -1,8 +1,6 @@
 package com.siase.task.controller;
 
-import com.siase.task.dtos.ProjectCreateRequestDto;
-import com.siase.task.dtos.ProjectResponseDto;
-import com.siase.task.dtos.ProjectUpdateRequestDto;
+import com.siase.task.dtos.*;
 import com.siase.task.service.IProjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -13,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -50,6 +50,23 @@ public class ProjectController {
     @PatchMapping("/{id}")
     public ResponseEntity<ProjectResponseDto> update(@AuthenticationPrincipal Jwt jwt,@Positive @PathVariable Long id,@Valid @RequestBody ProjectUpdateRequestDto requestDto){
         return ResponseEntity.ok(service.updateProject(id,mapFromJwtToLong(jwt),requestDto));
+    }
+
+    @PostMapping("/{projectId}/tasks")
+    public ResponseEntity<TaskResponseDto>create(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Positive Long projectId,
+            @Valid @RequestBody TaskCreateRequestDto task
+    ){
+        TaskResponseDto newTask = service.createTaskForProject(projectId,mapFromJwtToLong(jwt), task);
+        return new ResponseEntity<>(newTask, HttpStatus.CREATED);
+    }
+    @GetMapping("/{projectId}/tasks")
+    public ResponseEntity<List<TaskResponseDto>>getProjectTasks(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Positive Long projectId
+    ){
+        return ResponseEntity.ok(service.getProjectTasks(projectId, mapFromJwtToLong(jwt)));
     }
     private Long mapFromJwtToLong(Jwt jwt){
         return Long.valueOf(jwt.getSubject());

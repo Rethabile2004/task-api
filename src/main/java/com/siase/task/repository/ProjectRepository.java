@@ -10,5 +10,4 @@ import java.util.Optional;
 public interface ProjectRepository extends JpaRepository<Project,Long> {
     Optional<Project> findByIdAndOwnerId(Long id, Long ownerId);
     Page<Project> findByOwnerId(Long id, Pageable pageable);
-
 }

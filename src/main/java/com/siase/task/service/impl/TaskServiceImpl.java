@@ -5,6 +5,7 @@ import com.siase.task.dtos.TaskResponseDto;
 import com.siase.task.dtos.TaskUpdateRequestDto;
 import com.siase.task.entity.Task;
 import com.siase.task.entity.User;
+import com.siase.task.repository.ProjectRepository;
 import com.siase.task.repository.TaskRepository;
 import com.siase.task.repository.UserRepository;
 import com.siase.task.service.ITaskService;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 
@@ -23,6 +25,7 @@ import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_TASK_
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class TaskServiceImpl implements ITaskService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
@@ -33,11 +36,8 @@ public class TaskServiceImpl implements ITaskService {
         );
         return mapToDto(task);
     }
-    @Override
-    public TaskResponseDto createTask(Long userId, TaskCreateRequestDto task) {
-        Task newTask= taskRepository.save(new Task(null,task.title(),task.description(),false,getUserById(userId)));
-        return mapToDto(newTask);
-    }
+
+    @Transactional
     @Override
     public TaskResponseDto updateTask(Long userId, Long id, TaskUpdateRequestDto task) {
         Task existing = taskRepository.findByIdAndOwnerId(id, userId).orElseThrow(
@@ -49,6 +49,7 @@ public class TaskServiceImpl implements ITaskService {
         return mapToDto(taskRepository.save(existing));
     }
     @Override
+    @Transactional
     public void deleteTask(Long userId, Long id) {
         Task task = taskRepository.findByIdAndOwnerId(id,userId).orElseThrow(
                 ()->new TaskNotFoundException(id)
@@ -83,6 +84,7 @@ public class TaskServiceImpl implements ITaskService {
     }
 
     @Override
+    @Transactional
     public TaskResponseDto markCompleted(Long userId, Long id) {
 
         Task task = taskRepository.findByIdAndOwnerId(id, userId).orElseThrow(

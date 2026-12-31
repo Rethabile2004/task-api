@@ -7,7 +7,6 @@ import org.springframework.data.domain.Page;
 
 public interface ITaskService {
     TaskResponseDto getById(Long userId, Long id);
-    TaskResponseDto createTask(Long userId, TaskCreateRequestDto task);
     TaskResponseDto updateTask(Long userId, Long id, TaskUpdateRequestDto task);
     void deleteTask(Long userId, Long id);
     Page<TaskResponseDto> getAllTask(Long userId, Boolean completed, int pageNumber, int pageSize, String sortBy, String sortDir);

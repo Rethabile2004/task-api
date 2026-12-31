@@ -36,11 +36,7 @@ public class TaskController {
     public ResponseEntity<TaskResponseDto>getById(@AuthenticationPrincipal Jwt jwt, @PathVariable @Positive Long id){
         return ResponseEntity.ok(service.getById(mapFromJwtToLong(jwt), id));
     }
-    @PostMapping
-    public ResponseEntity<TaskResponseDto>create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TaskCreateRequestDto task){
-        TaskResponseDto newTask = service.createTask(mapFromJwtToLong(jwt), task);
-        return new ResponseEntity<>(newTask, HttpStatus.CREATED);
-    }
+
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponseDto>update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody TaskUpdateRequestDto task) {
         TaskResponseDto newTask = service.updateTask(mapFromJwtToLong(jwt), id, task);

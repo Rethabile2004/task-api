@@ -1,10 +1,10 @@
 package com.siase.task.service.impl;
 
-import com.siase.task.dtos.ProjectCreateRequestDto;
-import com.siase.task.dtos.ProjectResponseDto;
-import com.siase.task.dtos.ProjectUpdateRequestDto;
+import com.siase.task.dtos.*;
 import com.siase.task.entity.Project;
+import com.siase.task.entity.Task;
 import com.siase.task.repository.ProjectRepository;
+import com.siase.task.repository.TaskRepository;
 import com.siase.task.repository.UserRepository;
 import com.siase.task.service.IProjectService;
 import com.siase.task.shared.constants.ApplicationConstants;
@@ -16,13 +16,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ProjectServiceImpl implements IProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
 
     @Override
     public Page<ProjectResponseDto> getAllProjects(Long ownerId, int pageNumber, int pageSize, String sortBy, String sortDir) {
@@ -43,6 +48,21 @@ public class ProjectServiceImpl implements IProjectService {
         return projectRepository.findByOwnerId(ownerId, pageable).map(this::mapProjectToDto);
     }
 
+    @Transactional
+    @Override
+    public TaskResponseDto createTaskForProject(Long project_id, Long ownerId, TaskCreateRequestDto requestDto) {
+        Project project = getProjectFromRepo(project_id, ownerId);
+        Task newTask= taskRepository.save(new Task(null, requestDto.title(), requestDto.description(), false, userRepository.getReferenceById(ownerId), project));
+        return mapToDto(newTask);
+    }
+
+    @Override
+    public List<TaskResponseDto> getProjectTasks(Long projectId, Long ownerId) {
+        Project project = getProjectFromRepo(projectId, ownerId);
+        List<TaskResponseDto> tasks = taskRepository.findAllByProjectId(projectId).stream().map(this::mapToDto).toList();
+        return tasks;
+    }
+
     @Override
     public ProjectResponseDto getProjectById(Long id, Long ownerId) {
         Project project = getProjectFromRepo(id, ownerId);
@@ -50,12 +70,15 @@ public class ProjectServiceImpl implements IProjectService {
     }
 
     @Override
+    @Transactional
     public void deleteProject(Long id, Long ownerId) {
         Project project = getProjectFromRepo(id, ownerId);
+        taskRepository.deleteByProjectId(id);
         projectRepository.delete(project);
     }
 
     @Override
+    @Transactional
     public ProjectResponseDto updateProject(Long id, Long ownerId, ProjectUpdateRequestDto dto) {
         Project project = getProjectFromRepo(id, ownerId);
         project.setName(dto.name());
@@ -63,6 +86,7 @@ public class ProjectServiceImpl implements IProjectService {
     }
 
     @Override
+    @Transactional
     public ProjectResponseDto createProject(ProjectCreateRequestDto createRequestDto, Long ownerId) {
         Project newProject = projectRepository.save(new Project(null,createRequestDto.name(),userRepository.getReferenceById(ownerId)));
         return mapProjectToDto(newProject);
@@ -75,5 +99,9 @@ public class ProjectServiceImpl implements IProjectService {
     private Project getProjectFromRepo(Long id,Long ownerId){
         return  projectRepository.findByIdAndOwnerId(id,ownerId).orElseThrow(
                 ()->new ProjectNotFoundException(id));
+    }
+
+    private TaskResponseDto mapToDto(Task task){
+        return new TaskResponseDto(task.getId(), task.getTitle(), task.getDescription(), task.getCompleted());
     }
 }
