@@ -2,13 +2,17 @@ package com.siase.task.service.impl;
 
 import com.siase.task.dtos.*;
 import com.siase.task.entity.Project;
+import com.siase.task.entity.ProjectMember;
 import com.siase.task.entity.Task;
+import com.siase.task.entity.User;
+import com.siase.task.enums.ProjectRole;
+import com.siase.task.repository.ProjectMemberRepository;
 import com.siase.task.repository.ProjectRepository;
 import com.siase.task.repository.TaskRepository;
 import com.siase.task.repository.UserRepository;
+import com.siase.task.service.IProjectAccessService;
 import com.siase.task.service.IProjectService;
 import com.siase.task.shared.constants.ApplicationConstants;
-import com.siase.task.shared.exception.ProjectNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,8 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_TASK_SORT_FIELDS;
 
 @Service
@@ -30,10 +32,13 @@ public class ProjectServiceImpl implements IProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final IProjectAccessService accessService;
 
     @Override
     public Page<ProjectResponseDto> getAllProjects(Long ownerId, int pageNumber, int pageSize, String sortBy, String sortDir) {
-        if(!ApplicationConstants.ALLOWED_PROJECT_SORT_FIELDS.contains(sortBy)){
+
+        if (!ApplicationConstants.ALLOWED_PROJECT_SORT_FIELDS.contains(sortBy)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot sort by " + sortBy);
         }
         if (!sortDir.equalsIgnoreCase("asc") && !sortDir.equalsIgnoreCase("desc")) {
@@ -47,20 +52,21 @@ public class ProjectServiceImpl implements IProjectService {
 
         Pageable pageable = PageRequest.of(safePageNumber, safePageSize, sort);
 
-        return projectRepository.findByOwnerId(ownerId, pageable).map(this::mapProjectToDto);
+        return projectRepository.findProjectsForUser(ownerId, pageable).map(this::mapProjectToDto);
     }
 
     @Transactional
     @Override
     public TaskResponseDto createTaskForProject(Long project_id, Long ownerId, TaskCreateRequestDto requestDto) {
         Project project = getProjectFromRepo(project_id, ownerId);
-        Task newTask= taskRepository.save(new Task(null, requestDto.title(), requestDto.description(), false, userRepository.getReferenceById(ownerId), project));
+        Task newTask = taskRepository.save(new Task(null, requestDto.title(), requestDto.description(), false, userRepository.getReferenceById(ownerId), project));
         return mapToDto(newTask);
     }
 
     @Override
-    public Page<TaskResponseDto> getProjectTasks(Long projectId, Long ownerId,int pageNumber,int pageSize, String sortBy,String sortDir,Boolean completed) {
+    public Page<TaskResponseDto> getProjectTasks(Long projectId, Long ownerId, int pageNumber, int pageSize, String sortBy, String sortDir, Boolean completed) {
         Project project = getProjectFromRepo(projectId, ownerId);
+
         if (!ALLOWED_TASK_SORT_FIELDS.contains(sortBy)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Cannot sort by: " + sortBy);
@@ -85,15 +91,16 @@ public class ProjectServiceImpl implements IProjectService {
     }
 
     @Override
-    public ProjectResponseDto getProjectById(Long id, Long ownerId) {
-        Project project = getProjectFromRepo(id, ownerId);
+    public ProjectResponseDto getProjectById(Long id, Long userId) {
+        Project project = getProjectFromRepo(id, userId);
         return mapProjectToDto(project);
     }
 
     @Override
     @Transactional
     public void deleteProject(Long id, Long ownerId) {
-        Project project = getProjectFromRepo(id, ownerId);
+        Project project = accessService.requireOwner(id, ownerId).getProject();
+        projectMemberRepository.deleteByProjectId(id);
         taskRepository.deleteByProjectId(id);
         projectRepository.delete(project);
     }
@@ -101,7 +108,7 @@ public class ProjectServiceImpl implements IProjectService {
     @Override
     @Transactional
     public ProjectResponseDto updateProject(Long id, Long ownerId, ProjectUpdateRequestDto dto) {
-        Project project = getProjectFromRepo(id, ownerId);
+        Project project = accessService.requireOwner(id, ownerId).getProject();
         project.setName(dto.name());
         return mapProjectToDto(projectRepository.save(project));
     }
@@ -109,20 +116,23 @@ public class ProjectServiceImpl implements IProjectService {
     @Override
     @Transactional
     public ProjectResponseDto createProject(ProjectCreateRequestDto createRequestDto, Long ownerId) {
-        Project newProject = projectRepository.save(new Project(null,createRequestDto.name(),userRepository.getReferenceById(ownerId)));
-        return mapProjectToDto(newProject);
+        User owner = userRepository.getReferenceById(ownerId);
+        Project project = projectRepository.save(
+                new Project(null, createRequestDto.name(), owner));
+        projectMemberRepository.save(
+                new ProjectMember(null, project, owner, ProjectRole.OWNER));
+        return mapProjectToDto(project);
     }
 
-    private ProjectResponseDto mapProjectToDto(Project project){
+    private ProjectResponseDto mapProjectToDto(Project project) {
         return new ProjectResponseDto(project.getId(), project.getName());
     }
 
-    private Project getProjectFromRepo(Long id,Long ownerId){
-        return  projectRepository.findByIdAndOwnerId(id,ownerId).orElseThrow(
-                ()->new ProjectNotFoundException(id));
+    private Project getProjectFromRepo(Long id, Long ownerId) {
+        return accessService.requireMember(id, ownerId).getProject();
     }
 
-    private TaskResponseDto mapToDto(Task task){
+    private TaskResponseDto mapToDto(Task task) {
         return new TaskResponseDto(task.getId(), task.getTitle(), task.getDescription(), task.getCompleted());
     }
 }
