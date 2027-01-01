@@ -1,6 +1,7 @@
 package com.siase.task.controller;
 
 import com.siase.task.dtos.*;
+import com.siase.task.service.IProjectAccessService;
 import com.siase.task.service.IProjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -18,7 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/api/projects")
 public class ProjectController {
-    private final IProjectService service;
+    private final IProjectService projectService;
 
     @GetMapping
     public ResponseEntity<Page<ProjectResponseDto>> getAll(
@@ -28,28 +29,28 @@ public class ProjectController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
             ) {
-        Page<ProjectResponseDto> projects = service.getAllProjects(mapFromJwtToLong(jwt), pageNumber, pageSize, sortBy, sortDir);
+        Page<ProjectResponseDto> projects = projectService.getAllProjects(mapFromJwtToLong(jwt), pageNumber, pageSize, sortBy, sortDir);
         return ResponseEntity.ok(projects);
     }
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponseDto> getById(@AuthenticationPrincipal Jwt jwt,@PathVariable @Positive Long id){
-        return ResponseEntity.ok(service.getProjectById(id, mapFromJwtToLong(jwt)));
+        return ResponseEntity.ok(projectService.getProjectById(id, mapFromJwtToLong(jwt)));
     }
 
     @PostMapping
     public ResponseEntity<ProjectResponseDto> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProjectCreateRequestDto requestDto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createProject(requestDto, mapFromJwtToLong(jwt)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(projectService.createProject(requestDto, mapFromJwtToLong(jwt)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable @Positive Long id) {
-        service.deleteProject(id,mapFromJwtToLong(jwt));
+        projectService.deleteProject(id,mapFromJwtToLong(jwt));
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<ProjectResponseDto> update(@AuthenticationPrincipal Jwt jwt,@Positive @PathVariable Long id,@Valid @RequestBody ProjectUpdateRequestDto requestDto){
-        return ResponseEntity.ok(service.updateProject(id,mapFromJwtToLong(jwt),requestDto));
+        return ResponseEntity.ok(projectService.updateProject(id,mapFromJwtToLong(jwt),requestDto));
     }
 
     @PostMapping("/{projectId}/tasks")
@@ -58,9 +59,36 @@ public class ProjectController {
             @PathVariable @Positive Long projectId,
             @Valid @RequestBody TaskCreateRequestDto task
     ){
-        TaskResponseDto newTask = service.createTaskForProject(projectId,mapFromJwtToLong(jwt), task);
+        TaskResponseDto newTask = projectService.createTaskForProject(projectId,mapFromJwtToLong(jwt), task);
         return new ResponseEntity<>(newTask, HttpStatus.CREATED);
     }
+    @PostMapping("/{projectId}/members")
+    public ResponseEntity<MemberResponseDto>addMember(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Positive Long projectId,
+             @Valid@RequestBody AddMemberRequestDto requestDto
+    ){
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                projectService.addMember(mapFromJwtToLong(jwt), projectId, requestDto));
+    }
+    @DeleteMapping("/{projectId}/members/{userId}")
+    public ResponseEntity<MemberResponseDto>removeMember(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Positive Long projectId,
+            @PathVariable @Positive Long userId
+    ){
+        projectService.removeMember(mapFromJwtToLong(jwt),projectId,userId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+    @GetMapping("/{projectId}/members")
+    public ResponseEntity<List<MemberResponseDto>> findByProjectId(
+            @PathVariable @Positive Long projectId,
+            @AuthenticationPrincipal Jwt jwt
+    ){
+        return ResponseEntity.ok(projectService.findByProjectId(projectId,mapFromJwtToLong(jwt)));
+    }
+
+
     @GetMapping("/{projectId}/tasks")
     public ResponseEntity<Page<TaskResponseDto>>getProjectTasks(
             @AuthenticationPrincipal Jwt jwt,
@@ -71,7 +99,7 @@ public class ProjectController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ){
-        return ResponseEntity.ok(service.getProjectTasks(projectId,mapFromJwtToLong(jwt),pageNumber,pageSize,sortBy,sortDir,completed));
+        return ResponseEntity.ok(projectService.getProjectTasks(projectId,mapFromJwtToLong(jwt),pageNumber,pageSize,sortBy,sortDir,completed));
     }
     private Long mapFromJwtToLong(Jwt jwt){
         return Long.valueOf(jwt.getSubject());

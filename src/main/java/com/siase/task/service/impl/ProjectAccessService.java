@@ -3,6 +3,7 @@ package com.siase.task.service.impl;
 import com.siase.task.entity.ProjectMember;
 import com.siase.task.enums.ProjectRole;
 import com.siase.task.repository.ProjectMemberRepository;
+import com.siase.task.repository.UserRepository;
 import com.siase.task.service.IProjectAccessService;
 import com.siase.task.shared.exception.ProjectNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -15,10 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ProjectAccessService implements IProjectAccessService {
-    private final ProjectMemberRepository repository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final UserRepository userRepository;
     @Override
     public ProjectMember requireMember(Long projectId, Long userId) {
-        return repository.findByProjectIdAndUserId(projectId,userId).orElseThrow(
+        return projectMemberRepository.findByProjectIdAndUserId(projectId,userId).orElseThrow(
                 ()->new ProjectNotFoundException(projectId)
         );
     }

@@ -13,4 +13,7 @@ public interface IProjectService {
     void deleteProject(Long id, Long ownerId);
     ProjectResponseDto updateProject(Long id, Long ownerId, ProjectUpdateRequestDto dto);
     ProjectResponseDto createProject(ProjectCreateRequestDto createRequestDto,Long ownerId);
+    MemberResponseDto addMember(Long userId,Long projectId,AddMemberRequestDto requestDto);
+    void removeMember(Long ownerId,Long projectId,Long userId);
+    List<MemberResponseDto> findByProjectId(Long projectId, Long userId);
 }

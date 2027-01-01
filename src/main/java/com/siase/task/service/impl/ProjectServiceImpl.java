@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 import static com.siase.task.shared.constants.ApplicationConstants.ALLOWED_TASK_SORT_FIELDS;
 
 @Service
@@ -105,6 +107,7 @@ public class ProjectServiceImpl implements IProjectService {
         projectRepository.delete(project);
     }
 
+
     @Override
     @Transactional
     public ProjectResponseDto updateProject(Long id, Long ownerId, ProjectUpdateRequestDto dto) {
@@ -122,6 +125,49 @@ public class ProjectServiceImpl implements IProjectService {
         projectMemberRepository.save(
                 new ProjectMember(null, project, owner, ProjectRole.OWNER));
         return mapProjectToDto(project);
+    }
+
+    @Override
+    @Transactional
+    public MemberResponseDto addMember(Long ownerId, Long projectId, AddMemberRequestDto dto) {
+        Project project = accessService.requireOwner(projectId, ownerId).getProject();
+        User user = userRepository.findByEmail(dto.email()).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Already a member");
+        }
+
+        ProjectMember member = projectMemberRepository.save(
+                new ProjectMember(null, project, user, ProjectRole.MEMBER));
+        return new MemberResponseDto(user.getId(), user.getEmail(), member.getRole());
+    }
+
+    @Override
+    @Transactional
+    public void removeMember(Long ownerId, Long projectId, Long userId) {
+        accessService.requireOwner(projectId, ownerId);
+        ProjectMember member = projectMemberRepository
+                .findByProjectIdAndUserId(projectId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Member not found"));
+
+        if (member.getRole() == ProjectRole.OWNER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The owner can't be removed");
+        }
+        projectMemberRepository.delete(member);
+    }
+
+
+    @Override
+    public List<MemberResponseDto> findByProjectId(Long projectId, Long userId) {
+        accessService.requireMember(projectId, userId);
+        List<ProjectMember> members = projectMemberRepository.findByProjectId(projectId);
+        return members.stream().map(this::mapToDto).toList();
+    }
+    private MemberResponseDto mapToDto(ProjectMember member){
+        return new MemberResponseDto(member.getUser().getId(), member.getUser().getEmail(), member.getRole());
     }
 
     private ProjectResponseDto mapProjectToDto(Project project) {
