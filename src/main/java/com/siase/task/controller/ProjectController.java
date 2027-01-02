@@ -88,7 +88,6 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.findByProjectId(projectId,mapFromJwtToLong(jwt)));
     }
 
-
     @GetMapping("/{projectId}/tasks")
     public ResponseEntity<Page<TaskResponseDto>>getProjectTasks(
             @AuthenticationPrincipal Jwt jwt,

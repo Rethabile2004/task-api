@@ -13,6 +13,7 @@ import com.siase.task.repository.UserRepository;
 import com.siase.task.service.IProjectAccessService;
 import com.siase.task.service.IProjectService;
 import com.siase.task.shared.constants.ApplicationConstants;
+import com.siase.task.shared.exception.TaskNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -61,7 +62,7 @@ public class ProjectServiceImpl implements IProjectService {
     @Override
     public TaskResponseDto createTaskForProject(Long project_id, Long ownerId, TaskCreateRequestDto requestDto) {
         Project project = getProjectFromRepo(project_id, ownerId);
-        Task newTask = taskRepository.save(new Task(null, requestDto.title(), requestDto.description(), false, userRepository.getReferenceById(ownerId), project));
+        Task newTask = taskRepository.save(new Task(null, requestDto.title(), requestDto.description(), false, userRepository.getReferenceById(ownerId), project,null));
         return mapToDto(newTask);
     }
 
@@ -156,9 +157,10 @@ public class ProjectServiceImpl implements IProjectService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The owner can't be removed");
         }
+
+        taskRepository.clearAssignee(projectId, userId);
         projectMemberRepository.delete(member);
     }
-
 
     @Override
     public List<MemberResponseDto> findByProjectId(Long projectId, Long userId) {
@@ -179,6 +181,6 @@ public class ProjectServiceImpl implements IProjectService {
     }
 
     private TaskResponseDto mapToDto(Task task) {
-        return new TaskResponseDto(task.getId(), task.getTitle(), task.getDescription(), task.getCompleted());
+        return new TaskResponseDto(task.getId(), task.getTitle(), task.getDescription(), task.getCompleted(),task.getAssignee()==null?null:task.getAssignee().getId());
     }
 }

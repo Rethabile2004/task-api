@@ -17,7 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional(readOnly = true)
 public class ProjectAccessService implements IProjectAccessService {
     private final ProjectMemberRepository projectMemberRepository;
-    private final UserRepository userRepository;
     @Override
     public ProjectMember requireMember(Long projectId, Long userId) {
         return projectMemberRepository.findByProjectIdAndUserId(projectId,userId).orElseThrow(
@@ -33,4 +32,12 @@ public class ProjectAccessService implements IProjectAccessService {
         }
         return member;
     }
+
+//    @Override
+//    public ProjectMember requireOwnerOrAssignee(Long projectId, Long userId) {
+//        projectMemberRepository.findByProjectIdAndUserId(projectId,userId).orElseThrow(
+//                ()->new ProjectNotFoundException(projectId)
+//        ).getRole();
+//        return null;
+//    }
 }

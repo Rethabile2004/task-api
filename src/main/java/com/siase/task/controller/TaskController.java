@@ -1,5 +1,6 @@
 package com.siase.task.controller;
 
+import com.siase.task.dtos.AssignTaskRequestDto;
 import com.siase.task.dtos.TaskCreateRequestDto;
 import com.siase.task.dtos.TaskResponseDto;
 import com.siase.task.dtos.TaskUpdateRequestDto;
@@ -20,18 +21,6 @@ import org.springframework.web.bind.annotation.*;
 public class TaskController {
     private final ITaskService service;
 
-    @GetMapping
-    public ResponseEntity<Page<TaskResponseDto>> getAll(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) Boolean completed,
-            @RequestParam(defaultValue = "0") int pageNumber,
-            @RequestParam(defaultValue = "10")int pageSize,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir
-    ) {
-        Long userId=Long.valueOf(jwt.getSubject());
-        return ResponseEntity.ok(service.getAllTask(userId,completed,pageNumber,pageSize,sortBy,sortDir));
-    }
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponseDto>getById(@AuthenticationPrincipal Jwt jwt, @PathVariable @Positive Long id){
         return ResponseEntity.ok(service.getById(mapFromJwtToLong(jwt), id));
@@ -47,9 +36,19 @@ public class TaskController {
         service.deleteTask(mapFromJwtToLong(jwt), id);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
+
+    @PutMapping("/{id}/assignee")
+    public ResponseEntity<TaskResponseDto> assign(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Positive Long id,
+            @RequestBody @Valid AssignTaskRequestDto requestDto
+    ) {
+        return ResponseEntity.ok(service.assign(id, mapFromJwtToLong(jwt), requestDto));
+    }
     @PatchMapping("/{id}")
-    public ResponseEntity<TaskResponseDto>markCompleted(@AuthenticationPrincipal Jwt jwt, @PathVariable @Positive Long id)  {
-        TaskResponseDto newTask = service.markCompleted(mapFromJwtToLong(jwt),id);
+    public ResponseEntity<TaskResponseDto> markCompleted(@AuthenticationPrincipal Jwt jwt, @PathVariable @Positive Long id) {
+
+        TaskResponseDto newTask = service.markCompleted(mapFromJwtToLong(jwt), id);
         return new ResponseEntity<>(newTask, HttpStatus.OK);
     }
     private Long mapFromJwtToLong(Jwt jwt){

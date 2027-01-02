@@ -25,4 +25,7 @@ public class Task {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
+    @ManyToOne(fetch = FetchType.LAZY,optional = true)
+    @JoinColumn(name = "assignee_id",nullable = true)
+    private User assignee;
 }
